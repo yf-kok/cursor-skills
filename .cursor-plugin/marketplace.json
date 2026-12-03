@@ -1,17 +1,20 @@
 {
   "name": "ai-skills-plugins-cursor-skills",
-  "owner": { "name": "ai-skills-plugins" },
-  "metadata": { "description": "Cursor skills marketplace" },
+  "owner": { "name": "yf-kok" },
+  "metadata": {
+    "description": "Cursor skills marketplace",
+    "pluginRoot": "plugins"
+  },
   "plugins": [
     {
       "name": "cursor-skills",
-      "source": ".",
+      "source": "cursor-skills",
       "description": "Team agent skills and commands"
     },
     {
       "name": "pstack",
-      "source": "plugins/local/pstack",
-      "description": "rigorous agent workflows (submodule)"
+      "source": "pstack",
+      "description": "Rigorous agent workflows you can parallelize with confidence"
     }
   ]
 }
