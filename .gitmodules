@@ -1,0 +1,3 @@
+[submodule "plugins/local/pstack"]
+	path = plugins/local/pstack
+	url = https://github.com/ai-skills-plugins/pstack.git

@@ -10,11 +10,6 @@
       "name": "cursor-skills",
       "source": "cursor-skills",
       "description": "Team agent skills and commands"
-    },
-    {
-      "name": "pstack",
-      "source": "pstack",
-      "description": "Rigorous agent workflows you can parallelize with confidence"
     }
   ]
 }
