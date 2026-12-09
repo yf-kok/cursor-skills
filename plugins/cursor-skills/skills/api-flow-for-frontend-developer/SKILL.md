@@ -1,212 +1,96 @@
 ---
 name: api-flow-for-frontend-developer
-description: Reverse engineer backend commits into frontend implementation tasks by inferring API signatures, validation rules, error handling, and integration steps. Use when the user shares a backend git commit diff, commit hash, or backend change summary and asks for a frontend technical task/spec.
+description: >
+  Reverse-engineer backend commit into frontend impl tasks: API signatures,
+  validation, errors, integration steps, mock data. Use when user shares
+  backend git commit/diff/hash/PR summary and asks for frontend technical
+  task/spec, API contract, validations, error map, or mock responses.
 disable-model-invocation: true
 ---
-# Commit to Task
+Backend commit -> frontend impl guide. Evidence-only. No invented contracts.
 
-## Purpose
+## Input
 
-Convert backend commit changes into a frontend-facing implementation guide that is practical, testable, and strictly grounded in the backend evidence.
+Need before final task:
 
-## Trigger Conditions
+- Commit ref: hash, diff, or patch text
+- Backend framework (if known)
+- Frontend conventions (TS, schema lib, API client style) if given
 
-Apply this skill when the user:
+Missing commit -> ask hash or raw diff. Stop.
 
-- Provides a backend commit diff, commit hash, or backend PR summary.
-- Asks for frontend implementation tasks/spec from backend changes.
-- Requests API contracts, validations, error mappings, or mock response data inferred from backend code.
+Evidence fetch (prefer in order):
 
-## Input Requirements
+1. User-supplied diff/patch
+2. `git show <hash>` / `git diff <base>...HEAD` in `*sysref-v3-api*` (or named backend) repo
+3. Backend PR summary only as secondary; still ground claims in code when available
 
-Collect or confirm:
+## Hard rules
 
-- Commit reference (`hash`, diff, or patch text).
-- Backend framework context (if known).
-- Any target frontend conventions (TypeScript, schema library, API client style).
+- Claim must trace to commit evidence
+- Unknown -> label `Assumption`; inferred-but-supported -> `Inferred`
+- Never invent fields, routes, status codes absent from evidence
+- Expose only frontend-needed contract: public req/res DTOs, query/path params
+- Omit: ORM-only entities, internal service DTOs/mappers, private unserialized fields, audit/system metadata unused by UI
+- Mixed DTO -> public subset only + note `Internal fields omitted`
+- Prefer exact property names + optionality from backend structs
+- TS interfaces must be syntactically valid
 
-If commit details are missing, ask for the commit hash or raw diff before producing the final task.
+## Workflow
 
-Default invocation path for backend evidence:
+1. **Inspect evidence** — routes/methods; controllers + middleware/auth; DTO/entity/serialization shape; validation rules; exception -> HTTP map; defaults/conditionals that change client behavior
+2. **API Signature** — per impacted endpoint: method+path; headers (`Content-Type` from body/upload; auth from guards); TS req/res interfaces from public DTOs
+3. **Validation & Constraints** — frontend-validatable rules (required/optional, min/max, regex, enum, format); exception name -> HTTP code -> UI handling hint
+4. **Testing & Integration** — concrete FE steps; Network-tab checklist (payload, headers, response body, errors); edge cases from conditionals/defaults
+5. **Quick-Start Mock** — `const mockData` matching inferred response; fields only from return shape; realistic typed placeholders
 
-- Run `bash skills/api-flow-for-frontend-developer/scripts/get_sysref_v3_api_diff.sh --commit <hash>` to auto-locate the `*sysref-v3-api*` repo and return the git patch.
-- For branch comparison, run `bash skills/api-flow-for-frontend-developer/scripts/get_sysref_v3_api_diff.sh --range <base>...HEAD`.
-- If no commit/range is provided, the script returns `HEAD` by default.
+## Output contract
 
-## Output Format
-
-Return markdown using exactly these sections:
+Exactly these four sections, in order:
 
 1. `🔍 API Signature (Inferred from Commit)`
 2. `🛡️ Validation & Constraints`
 3. `🧪 Testing & Integration`
 4. `🚀 Quick-Start Mock`
 
-Use precise wording:
-
-- Mark inferred details as `Inferred`.
-- Mark uncertain behavior as `Assumption`.
-- Do not invent fields, routes, or status codes that are unsupported by the commit.
-
-## Workflow
-
-### 1) Inspect backend evidence
-
-From the commit, identify:
-
-- Route declarations and HTTP methods.
-- Controller/action handlers and middleware/auth guards.
-- DTO/entity/model fields and serialization shape.
-- Validation decorators/rules and custom validators.
-- Exception classes, error handlers, and mapped HTTP status codes.
-- Default values, fallbacks, and conditional branches that affect client behavior.
-
-Preferred evidence source:
-
-- Use the output from `scripts/get_sysref_v3_api_diff.sh` as the primary commit evidence.
-
-### 2) Produce API Signature section
-
-For each endpoint impacted:
-
-- Endpoint and method.
-- Required headers:
-  - infer `Content-Type` from body parser/upload usage.
-  - infer auth header requirements from middleware/guards.
-- TypeScript request/response interfaces based on DTOs/entities in the diff.
-
-Prefer exact property names and optionality from backend structures.
-
-Apply strict exposure filtering:
-
-- Expose only contracts the frontend must know to call/render the API:
-  - request body DTOs accepted by public endpoints
-  - response DTOs/shapes returned to clients
-  - externally visible query/path params used by routes
-- Do not expose backend-internal structures unless they leak to API contract:
-  - ORM entities used only for persistence
-  - internal service-layer DTOs/mappers
-  - private/internal-only fields not serialized in response
-  - audit/system metadata not required by frontend behavior
-
-If a DTO contains both public and internal fields, include only the public subset and add a short note: `Internal fields omitted`.
-
-### 3) Produce Validation & Constraints section
-
-List frontend-validatable rules from backend code:
-
-- required/optional
-- min/max length
-- regex/pattern constraints
-- enum/value restrictions
-- format constraints (email, uuid, date, etc.)
-
-Map exception pathways to frontend handling:
-
-- Exception name -> expected HTTP code -> user-facing handling hint.
-
-### 4) Produce Testing & Integration section
-
-Include:
-
-- Concrete implementation steps for frontend integration.
-- Verification checklist for browser Network tab:
-  - Request payload shape
-  - Headers
-  - Response preview/body structure
-  - Error response handling
-- Edge cases and gotchas derived from conditional logic/defaulting.
-
-### 5) Produce Quick-Start Mock section
-
-Generate:
-
-- `const mockData` aligned to the inferred response interface.
-- Only include fields present in backend return shape.
-- Use realistic placeholder values that match backend types.
-
-## Quality Bar
-
-Before finalizing, verify:
-
-- Every claim traces to commit evidence.
-- Uncertain items are clearly labeled.
-- Interfaces are syntactically valid TypeScript.
-- Only frontend-relevant interfaces are shown; internal-only DTOs are omitted.
-- Validation rules are actionable on the frontend.
-- Error mappings are explicit enough for UI branching.
-
-## Response Template
-
-Use this template for final output:
+Shape:
 
 ````markdown
 ## 🔍 API Signature (Inferred from Commit)
-
 ### Endpoint
-
 - `METHOD /path`
-
 ### Headers
-
 - `Content-Type: ...`
 - `Authorization: Bearer <token>` (Inferred)
-
 ### TypeScript Interfaces
-
 ```ts
-interface RequestBody {
-  // ...
-}
-
-interface ApiResponse {
-  // ...
-}
+interface RequestBody {}
+interface ApiResponse {}
 ```
-
 ### Exposure Notes
-
-- Only frontend-relevant contracts are listed.
-- Internal DTOs/entities are intentionally omitted.
-````
+- Only frontend-relevant contracts listed
+- Internal DTOs/entities omitted
 
 ## 🛡️ Validation & Constraints
-
 ### Frontend Validation
-
-- `fieldName`: required, maxLength 255
-- `email`: must be valid email format
-
+- `field`: required, maxLength 255
 ### Error Codes
-
-- `UserNotFoundException` -> `404` -> show "User not found" state
+- `ExceptionName` -> `404` -> UI hint
 
 ## 🧪 Testing & Integration
-
 ### Implementation Steps
-
-1. Update API service call.
-2. Add client-side validation schema.
-3. Map error responses to UI states.
-
+1. ...
 ### Verification (Network Tab)
-
-- Request Payload: matches `RequestBody`
-- Request Headers: includes expected auth/content type
-- Response Preview: matches `ApiResponse`
-
+- Request Payload / Headers / Response Preview
 ### Edge Cases
-
-- If `id` is null, backend defaults to `...` (Assumption if not explicit)
+- ... (Assumption if not explicit)
 
 ## 🚀 Quick-Start Mock
-
 ```ts
-const mockData: ApiResponse = {
-  // ...
-};
+const mockData: ApiResponse = {};
 ```
+````
 
-```
+## Quality gate
 
-```
+Before emit: every claim evidenced; Assumptions/Inferred labeled; TS valid; internals omitted; validations actionable; error map enough for UI branch.
